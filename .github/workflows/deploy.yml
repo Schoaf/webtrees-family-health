@@ -1,0 +1,42 @@
+name: Deploy to production
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: FTP deploy
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_HOST }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./
+          server-dir: ./modules_v4/family-health/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/tests/**
+            **/docs/**
+
+      # FTP-Deploy-Action can leave a partial upload on the server without
+      # failing the job (or fail after only some files transferred, e.g. a
+      # dropped connection) - this compares local vs. remote file counts so
+      # an incomplete deploy is caught here instead of surfacing later as a
+      # broken module in production.
+      - name: Verify deploy completeness
+        run: |
+          sudo apt-get update -y && sudo apt-get install -y lftp
+          LOCAL_COUNT=$(find . -type f -not -path './.git/*' -not -name '.git*' -not -path './.github/*' -not -path './tests/*' -not -path './docs/*' | wc -l)
+          REMOTE_COUNT=$(lftp -u "${{ secrets.FTP_USERNAME }},${{ secrets.FTP_PASSWORD }}" "${{ secrets.FTP_HOST }}" -e "find modules_v4/family-health; bye" | grep -v '/$' | grep -cv '^$')
+          echo "Local files: $LOCAL_COUNT  Remote files: $REMOTE_COUNT"
+          if [ "$LOCAL_COUNT" != "$REMOTE_COUNT" ]; then
+            echo "::error::File count mismatch after deploy - local=$LOCAL_COUNT remote=$REMOTE_COUNT. Deploy is incomplete."
+            exit 1
+          fi
