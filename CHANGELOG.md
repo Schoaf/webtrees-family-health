@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
+- The module describes itself for the module catalog: title, categories and screenshots in `composer.json`.
 - The illnesses of one individual for their page in apps, changed and deleted by editors: JSON `PersonIllnesses`,
   `IllnessUpdate` and `IllnessDelete` (POST), same rule as everywhere. webtrees itself leaves the confidential facts
   out of the individual's page.
