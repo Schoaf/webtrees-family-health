@@ -1,0 +1,30 @@
+{
+    "name": "schoaf/webtrees-family-health",
+    "description": "Record illnesses in the family tree and sum them up for the doctor – visible only to your own blood relatives.",
+    "type": "webtrees-module",
+    "license": "GPL-3.0-or-later",
+    "authors": [
+        {
+            "name": "Andreas Scharf",
+            "homepage": "https://github.com/Schoaf"
+        }
+    ],
+    "homepage": "https://github.com/Schoaf/webtrees-family-health",
+    "conflict": {
+        "fisharebest/webtrees": "<2.2 || >=2.3.0"
+    },
+    "extra": {
+        "webtrees": {
+            "title": "Family Health History",
+            "categories": ["individual", "lists"],
+            "screenshots": [
+                "docs/catalog.png",
+                "docs/history.png",
+                "docs/record.png",
+                "docs/list.png",
+                "docs/app.png"
+            ],
+            "status": "active"
+        }
+    }
+}
