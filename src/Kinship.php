@@ -9,6 +9,7 @@ use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 
+use function GregorianToJD;
 use function log;
 use function preg_match;
 use function preg_match_all;
@@ -46,7 +47,7 @@ final class Kinship
         $spouses     = [];
         $child_links = [];
 
-        foreach (DB::table('link')->where('l_file', '=', $tree->id())->whereIn('l_type', ['FAMC', 'FAMS'])->get(['l_from', 'l_type', 'l_to']) as $link) {
+        foreach (DB::query()->select('l_from', 'l_type', 'l_to')->from('link')->whereEqual('l_file', $tree->id())->whereIn('l_type', ['FAMC', 'FAMS'])->get() as $link) {
             if ($link->l_type === 'FAMS') {
                 $spouses[$link->l_to][] = $link->l_from;
             } else {
@@ -111,7 +112,8 @@ final class Kinship
     public function minorChildren(string $xref): array
     {
         $minors   = [];
-        $adult_jd = Registry::timestampFactory()->now()->subtractYears(self::ADULT_AGE)->julianDay();
+        $adult    = Registry::timestampFactory()->now()->subYears(self::ADULT_AGE);
+        $adult_jd = GregorianToJD((int) $adult->format('n'), (int) $adult->format('j'), (int) $adult->format('Y'));
 
         foreach ($this->children[$xref] ?? [] as $child) {
             $birth = $this->birthDate($child);
@@ -195,7 +197,7 @@ final class Kinship
      */
     private function birthDate(string $xref): Date|null
     {
-        $gedcom = (string) DB::table('individuals')->where('i_file', '=', $this->tree->id())->where('i_id', '=', $xref)->value('i_gedcom');
+        $gedcom = (string) DB::query()->from('individuals')->whereEqual('i_file', $this->tree->id())->whereEqual('i_id', $xref)->value('i_gedcom');
 
         if (preg_match('/\n1 BIRT(?:\n[2-9] .*)*?\n2 DATE (.+)/', $gedcom, $match) !== 1) {
             return null;
@@ -212,7 +214,7 @@ final class Kinship
     private function linksNotByBirth(): array
     {
         $links = [];
-        $rows  = DB::table('individuals')->where('i_file', '=', $this->tree->id())->where('i_gedcom', 'LIKE', '%2 PEDI%')->get(['i_id', 'i_gedcom']);
+        $rows  = DB::query()->select('i_id', 'i_gedcom')->from('individuals')->whereEqual('i_file', $this->tree->id())->whereLike('i_gedcom', '%2 PEDI%')->get();
 
         foreach ($rows as $row) {
             preg_match_all('/\n1 FAMC @([^@]+)@((?:\n[2-9] .*)*)/', $row->i_gedcom, $matches, PREG_SET_ORDER);

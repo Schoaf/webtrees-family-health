@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FamilyHealth;
 
+use Fisharebest\Database\Query\QueryBuilder;
 use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Module\AbstractModule;
@@ -255,8 +256,9 @@ final class Catalog
     {
         $missing = [];
 
-        foreach (DB::table('individuals')
-            ->where(static fn ($query) => $query->where('i_gedcom', 'LIKE', '%1 FACT %')->orWhere('i_gedcom', 'LIKE', '%2 CAUS %'))
+        foreach (DB::query()
+            ->from('individuals')
+            ->whereNested(static fn (QueryBuilder $query): QueryBuilder => $query->whereLike('i_gedcom', '%1 FACT %')->orWhereLike('i_gedcom', '%2 CAUS %'))
             ->pluck('i_gedcom') as $gedcom) {
             foreach (Illnesses::illnessesIn((string) $gedcom) as [$name]) {
                 if ($this->find($name) === null && !in_array($name, $missing, true)) {
@@ -277,10 +279,11 @@ final class Catalog
     {
         $usage = [];
 
-        foreach (DB::table('individuals')
-            ->join('gedcom', 'gedcom_id', '=', 'i_file')
-            ->where(static fn ($query) => $query->where('i_gedcom', 'LIKE', '%1 FACT %')->orWhere('i_gedcom', 'LIKE', '%2 CAUS %'))
-            ->select(['gedcom_name', 'i_id', 'i_gedcom'])
+        foreach (DB::query()
+            ->select('gedcom_name', 'i_id', 'i_gedcom')
+            ->from('individuals')
+            ->join('gedcom', ['gedcom_id' => 'i_file'])
+            ->whereNested(static fn (QueryBuilder $query): QueryBuilder => $query->whereLike('i_gedcom', '%1 FACT %')->orWhereLike('i_gedcom', '%2 CAUS %'))
             ->get() as $row) {
             $names = array_unique(array_map(static fn (array $illness): string => mb_strtolower($illness[0]), Illnesses::illnessesIn((string) $row->i_gedcom)));
 
@@ -316,7 +319,7 @@ final class Catalog
             $clean[$name] = ['category' => $category, 'icd' => preg_match(self::ICD_PATTERN, $icd) === 1 ? $icd : ''];
         }
 
-        uksort($clean, static fn (string $a, string $b): int => I18N::comparator()($a, $b));
+        uksort($clean, static fn (string $a, string $b): int => I18N::compare($a, $b));
 
         return $clean;
     }

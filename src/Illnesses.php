@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace FamilyHealth;
 
 use Fisharebest\Webtrees\Age;
-use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\Enums\AccessLevel;
 use Fisharebest\Webtrees\Contracts\UserInterface;
 use Fisharebest\Webtrees\Date;
 use Fisharebest\Webtrees\DB;
@@ -218,7 +218,7 @@ final class Illnesses
         $illnesses = [];
 
         foreach (array_chunk(array_keys($degrees), self::CHUNK) as $chunk) {
-            $rows = DB::table('individuals')->where('i_file', '=', $tree->id())->whereIn('i_id', $chunk)->get(['i_id', 'i_gedcom']);
+            $rows = DB::query()->select('i_id', 'i_gedcom')->from('individuals')->whereEqual('i_file', $tree->id())->whereIn('i_id', $chunk)->get();
 
             foreach ($rows as $row) {
                 $found = self::illnessesIn($row->i_gedcom);
@@ -293,7 +293,7 @@ final class Illnesses
     {
         $found = [];
 
-        foreach ($individual->facts(['FACT'], false, Auth::PRIV_HIDE, true) as $fact) {
+        foreach ($individual->facts(['FACT'], false, AccessLevel::Hidden, true) as $fact) {
             if (!$fact->isPendingDeletion() && self::isIllness($fact)) {
                 $found[] = ['fact' => $fact, 'illness' => self::text($fact->value()), 'date' => self::text($fact->attribute('DATE'))];
             }
@@ -440,7 +440,7 @@ final class Illnesses
         $value   = str_replace('@', '@@', $new);
         $changed = 0;
 
-        foreach ($individual->facts(['FACT', 'DEAT'], false, Auth::PRIV_HIDE, true) as $fact) {
+        foreach ($individual->facts(['FACT', 'DEAT'], false, AccessLevel::Hidden, true) as $fact) {
             if ($fact->isPendingDeletion()) {
                 continue;
             }

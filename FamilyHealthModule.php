@@ -9,10 +9,13 @@ use Fisharebest\Webtrees\Contracts\UserInterface;
 use Fisharebest\Webtrees\Date;
 use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Elements\CustomFact;
+use Fisharebest\Webtrees\Enums\AccessLevel;
+use Fisharebest\Webtrees\Enums\HttpStatusCode;
 use Fisharebest\Webtrees\FlashMessages;
-use Fisharebest\Webtrees\Http\Exceptions\HttpAccessDeniedException;
+use Fisharebest\Webtrees\Http\Exceptions\HttpForbiddenException;
 use Fisharebest\Webtrees\Http\Exceptions\HttpNotFoundException;
-use Fisharebest\Webtrees\Http\RequestHandlers\AddNewFact;
+use Fisharebest\Webtrees\Http\Controllers\AddNewFact;
+use Fisharebest\Webtrees\Http\RequestHandlers\ModuleAction;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Module\AbstractModule;
@@ -85,7 +88,7 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
     public const string DESCRIPTION = 'Record illnesses in the family and sum them up for the doctor – visible only to your own blood relatives.';
 
     // A text file with the latest version number; webtrees shows an update hint in the module list with it.
-    private const string LATEST_VERSION_URL = 'https://raw.githubusercontent.com/Schoaf/webtrees-family-health/main/latest-version.txt';
+    private const string LATEST_VERSION_URL = 'https://raw.githubusercontent.com/Schoaf/webtrees-family-health/main/latest-version-2.3.txt';
     private const string SUPPORT_URL        = 'https://github.com/Schoaf/webtrees-family-health';
 
     // Module setting: up to which degree of relationship illnesses are visible. 0 = no limit.
@@ -98,7 +101,7 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
     private const int    EARLY_AGE_LIMIT   = 99;
 
     // The page is for signed-in members; visitors don't see the menu item (changeable in the control panel).
-    protected int $access_level = Auth::PRIV_USER;
+    protected AccessLevel $access_level = AccessLevel::Member;
 
     private Catalog|null $catalog = null;
 
@@ -144,7 +147,7 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
 
     public function customModuleVersion(): string
     {
-        return '0.2.1';
+        return '1.0.0';
     }
 
     public function customModuleLatestVersionUrl(): string
@@ -167,7 +170,7 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
         $container = Registry::container();
         $container->set(AddNewFact::class, new AddIllnessRedirect(
             $container->get(AddNewFact::class),
-            fn (Tree $tree, string $xref): string => route('module', ['module' => $this->name(), 'action' => 'Record', 'tree' => $tree->name(), 'xref' => $xref]),
+            fn (Tree $tree, string $xref): string => route(ModuleAction::class, ['module' => $this->name(), 'action' => 'Record', 'tree' => $tree->name(), 'xref' => $xref]),
         ));
     }
 
@@ -220,12 +223,12 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
             'can_add'    => Auth::isEditor($tree, $user),
             'own'        => Registry::individualFactory()->make($tree->getUserPreference($user, UserInterface::PREF_TREE_ACCOUNT_XREF), $tree),
             'catalog'    => $this->catalog()->entries(),
-            'add_url'    => route('module', ['module' => $this->name(), 'action' => 'Add', 'tree' => $tree->name()]),
+            'add_url'    => route(ModuleAction::class, ['module' => $this->name(), 'action' => 'Add', 'tree' => $tree->name()]),
             'categories' => $this->catalog()->categoryNames(),
             'history_url' => $this->historyUrl($tree, ''),
             'module_name' => $this->name(),
             'participation' => $this->participation($tree, $user),
-            'participation_url' => route('module', ['module' => $this->name(), 'action' => 'ParticipationForm', 'tree' => $tree->name()]),
+            'participation_url' => route(ModuleAction::class, ['module' => $this->name(), 'action' => 'ParticipationForm', 'tree' => $tree->name()]),
         ]);
     }
 
@@ -285,7 +288,7 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
             ? $this->setParticipation($tree, $user, $xref, $body['isOptedOut'])
             : I18N::translate('Choose an individual.');
 
-        return response($error === null ? ['ok' => true] : ['ok' => false, 'error' => $error], $error === null ? 200 : 400);
+        return response($error === null ? ['ok' => true] : ['ok' => false, 'error' => $error], $error === null ? HttpStatusCode::OK : HttpStatusCode::BadRequest);
     }
 
     /**
@@ -354,7 +357,7 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
 
         // checkIndividualAccess() lets a reader through, too.
         if (!$individual->canEdit()) {
-            throw new HttpAccessDeniedException(I18N::translate('You may not change this individual.'));
+            throw new HttpForbiddenException(I18N::translate('You may not change this individual.'));
         }
 
         return $this->viewResponse($this->name() . '::record', [
@@ -363,7 +366,7 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
             'individual'  => $individual,
             'catalog'     => $this->catalog()->entries(),
             'categories'  => $this->catalog()->categoryNames(),
-            'add_url'     => route('module', ['module' => $this->name(), 'action' => 'Add', 'tree' => $tree->name()]),
+            'add_url'     => route(ModuleAction::class, ['module' => $this->name(), 'action' => 'Add', 'tree' => $tree->name()]),
             'module_name' => $this->name(),
         ]);
     }
@@ -492,7 +495,7 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
 
         usort($entries, static fn (array $x, array $y): int => $order[$x['category']] <=> $order[$y['category']]
             ?: $x['degree'] <=> $y['degree']
-            ?: I18N::comparator()($x['individual']->sortName(), $y['individual']->sortName()));
+            ?: I18N::compare($x['individual']->sortName(), $y['individual']->sortName()));
 
         $subjects = [];
 
@@ -530,7 +533,7 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
         }
 
         usort($list, static fn (array $x, array $y): int => $x['degree'] <=> $y['degree']
-            ?: I18N::comparator()($x['individual']->sortName(), $y['individual']->sortName()));
+            ?: I18N::compare($x['individual']->sortName(), $y['individual']->sortName()));
 
         return $list;
     }
@@ -547,7 +550,7 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
             $parameters['category'] = $category;
         }
 
-        return route('module', $parameters);
+        return route(ModuleAction::class, $parameters);
     }
 
     /**
@@ -572,7 +575,7 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
         if ($body->string('from', '') === 'individual' && $individual !== null) {
             return redirect($error === null
                 ? $individual->url()
-                : route('module', ['module' => $this->name(), 'action' => 'Record', 'tree' => $tree->name(), 'xref' => $xref]));
+                : route(ModuleAction::class, ['module' => $this->name(), 'action' => 'Record', 'tree' => $tree->name(), 'xref' => $xref]));
         }
 
         return redirect($this->listUrl($tree));
@@ -592,7 +595,7 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
 
         $error = $this->recordFor($tree, $user, $body['xref'], $body['illness'], $body['date'], $body['category']);
 
-        return response($error === null ? ['ok' => true] : ['ok' => false, 'error' => $error], $error === null ? 200 : 400);
+        return response($error === null ? ['ok' => true] : ['ok' => false, 'error' => $error], $error === null ? HttpStatusCode::OK : HttpStatusCode::BadRequest);
     }
 
     /**
@@ -724,7 +727,7 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
             default => $change($individual, $body),
         };
 
-        return response($error === null ? ['ok' => true] : ['ok' => false, 'error' => $error], $error === null ? 200 : 400);
+        return response($error === null ? ['ok' => true] : ['ok' => false, 'error' => $error], $error === null ? HttpStatusCode::OK : HttpStatusCode::BadRequest);
     }
 
     /**
@@ -813,7 +816,7 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
         foreach ($this->catalog()->usage() as $name => $per_tree) {
             $usage[$name] = [
                 'count' => array_sum(array_map(count(...), $per_tree)),
-                'url'   => route('module', ['module' => $this->name(), 'action' => 'AdminIllness', 'name' => $name]),
+                'url'   => route(ModuleAction::class, ['module' => $this->name(), 'action' => 'AdminIllness', 'name' => $name]),
             ];
         }
 
@@ -848,7 +851,7 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
                 }
             }
 
-            usort($individuals, static fn (Individual $x, Individual $y): int => I18N::comparator()($x->sortName(), $y->sortName()));
+            usort($individuals, static fn (Individual $x, Individual $y): int => I18N::compare($x->sortName(), $y->sortName()));
             $groups[] = ['tree' => $tree, 'individuals' => $individuals];
         }
 
@@ -881,7 +884,7 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
         if (Validator::parsedBody($request)->string('catalog_form', '') === '1') {
             $rows = [];
 
-            foreach (Validator::parsedBody($request)->array('categories') as $row) {
+            foreach (Validator::parsedBody($request)->arrayArray('categories') as $row) {
                 if (is_array($row)) {
                     $rows[] = ['id' => (string) ($row['id'] ?? ''), 'name' => (string) ($row['name'] ?? ''), 'delete' => ($row['delete'] ?? '') !== ''];
                 }
@@ -898,7 +901,7 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
             $renamed = [];
             $renames = [];
 
-            foreach (Validator::parsedBody($request)->array('entries') as $row) {
+            foreach (Validator::parsedBody($request)->arrayArray('entries') as $row) {
                 if (!is_array($row) || ($row['delete'] ?? '') !== '') {
                     continue;
                 }
@@ -943,9 +946,10 @@ class FamilyHealthModule extends AbstractModule implements ModuleCustomInterface
         $changed = 0;
 
         foreach (Registry::container()->get(TreeService::class)->all() as $tree) {
-            $xrefs = DB::table('individuals')
-                ->where('i_file', '=', $tree->id())
-                ->where('i_gedcom', 'LIKE', '%' . addcslashes($old, '\\%_') . '%')
+            $xrefs = DB::query()
+                ->from('individuals')
+                ->whereEqual('i_file', $tree->id())
+                ->whereLike('i_gedcom', '%' . addcslashes($old, '\\%_') . '%')
                 ->pluck('i_id');
 
             foreach ($xrefs as $xref) {

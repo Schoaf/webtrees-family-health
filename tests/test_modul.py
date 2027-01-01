@@ -387,7 +387,7 @@ class ModulTest(unittest.TestCase):
     def test_datumsfeld_von_webtrees(self):
         # Das Datum hat das Feld von webtrees: wandelt 12.3.1975 um, mit Kalender und Hilfe zum Format
         formular = U.sitzung("bearbeiter").get("Record", "testbaum", xref="I8").text
-        self.assertIn("webtrees.reformatDate(", formular)
+        self.assertIn("data-wt-reformat-date-order=", formular)
         self.assertIn('id="caldivdate"', formular)
         # Der Hilfe-Knopf braucht den Dialog von webtrees auf der Seite
         self.assertIn('id="wt-ajax-modal"', formular)

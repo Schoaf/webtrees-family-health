@@ -22,14 +22,14 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           grep -q "return '$VERSION';" FamilyHealthModule.php || { echo "::error::customModuleVersion() is not $VERSION"; exit 1; }
-          [ "$(tr -d '[:space:]' < latest-version.txt)" = "$VERSION" ] || { echo "::error::latest-version.txt is not $VERSION"; exit 1; }
+          [ "$(tr -d '[:space:]' < latest-version-2.3.txt)" = "$VERSION" ] || { echo "::error::latest-version-2.3.txt is not $VERSION"; exit 1; }
           grep -q "^## $VERSION\$" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section $VERSION"; exit 1; }
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Build ZIP
         run: |
           mkdir -p build/family-health
-          cp -r module.php FamilyHealthModule.php src resources LICENSE README.md README.de.md CHANGELOG.md latest-version.txt build/family-health/
+          cp -r module.php FamilyHealthModule.php src resources LICENSE README.md README.de.md CHANGELOG.md latest-version-2.3.txt build/family-health/
           (cd build && zip -qr "../family-health-$VERSION.zip" family-health)
           unzip -l "family-health-$VERSION.zip"
 

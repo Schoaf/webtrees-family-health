@@ -6,7 +6,7 @@ Einrichtungsassistent per POST, danach die webtrees-Kommandozeile. Dazu Testbaeu
 Umgebungsvariablen:
   PHP             PHP-Programm (Standard: php)
   WEBTREES_ZIP    vorhandene webtrees-ZIP statt Download
-  WEBTREES        Fassung zum Herunterladen (Standard 2.2.6, Pruefsumme siehe PRUEFSUMMEN)
+  WEBTREES        Fassung zum Herunterladen (Standard 2.3.0-alpha.1, Pruefsumme siehe PRUEFSUMMEN)
 """
 import hashlib
 import http.cookiejar
@@ -32,6 +32,7 @@ PHP = os.environ.get("PHP", "php")
 # Wie nas4webtrees VERSIONS: nur bekannte Fassungen ohne eigene ZIP.
 PRUEFSUMMEN = {
     "2.2.6": "c6b82f0269733b71de1a160a93eb32029e3467674e9bbfe3956d46a8bb04f925",
+    "2.3.0-alpha.1": "14b3d451993e9817130e7d2c797965cc85d9f13a281157be2abc6257867d1839",
 }
 
 # Konten je Rolle (webtrees: canedit none/access/edit/accept/admin). "admin" legt der Assistent an.
@@ -53,7 +54,7 @@ def _zip():
     eigene = os.environ.get("WEBTREES_ZIP")
     if eigene:
         return eigene
-    fassung = os.environ.get("WEBTREES", "2.2.6")
+    fassung = os.environ.get("WEBTREES", "2.3.0-alpha.1")
     ziel = os.path.join(HIER, ".cache", f"webtrees-{fassung}.zip")
     os.makedirs(os.path.dirname(ziel), exist_ok=True)
     if not os.path.isfile(ziel):
@@ -120,7 +121,7 @@ class Umgebung:
 
         # Einrichtungsassistent, Schritt 6 - wie nas4webtrees-entry.py run_setup_wizard()
         felder = {
-            "lang": "de", "tblpfx": "wt_", "baseurl": "", "dbtype": "sqlite", "dbhost": "", "dbport": "",
+            "lang": "de", "tblpfx": "wt_", "baseurl": self.basis.rstrip("/"), "dbtype": "sqlite", "dbhost": "", "dbport": "",
             "dbuser": "", "dbpass": "", "dbname": "webtrees", "wtname": "Admin", "wtuser": "admin",
             "wtpass": PASSWORT, "wtemail": "admin@example.invalid", "step": "6",
         }

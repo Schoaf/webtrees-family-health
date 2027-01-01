@@ -121,15 +121,16 @@ switched off on webtrees 2.3 and asks you to update the module.
 ## Installation
 
 Unpack the ZIP from the [latest release](https://github.com/Schoaf/webtrees-family-health/releases/latest) into
-`modules_v4/` – it holds the folder `family-health` – and enable the module. Requires webtrees 2.2 and PHP 8.3 – for webtrees 2.3, see [Which version?](#which-version).
+`modules_v4/` – it holds the folder `family-health` – and enable the module. Requires webtrees 2.3 and PHP 8.3.
 
-A new release: set the version in `customModuleVersion()` and `latest-version.txt`, rename *Unreleased* in
+A new release: set the version in `customModuleVersion()` and `latest-version-2.3.txt`, rename *Unreleased* in
 `CHANGELOG.md` to it and push the tag `v<version>`. The workflow runs the tests, builds the ZIP and publishes the
 release with the changelog section as notes.
+`latest-version.txt` stays at the last 0.x version: webtrees 2.2 sites check it for updates.
 
 ## Tests
 
-`python3 tests/test_modul.py` sets up a fresh webtrees 2.2.6 with SQLite under `php -S` (127.0.0.1 only) and tests
+`python3 tests/test_modul.py` sets up a fresh webtrees 2.3.0-alpha.1 with SQLite under `php -S` (127.0.0.1 only) and tests
 against it.
 `tests/screenshots.py` makes the screenshots in `docs/` the same way, from the demo family in `tests/demo.ged` (needs
 Google Chrome and `pip install websocket-client`).
