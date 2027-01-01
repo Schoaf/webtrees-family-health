@@ -99,10 +99,22 @@ Eintragen geht in der App ebenso. Die App erkennt das Modul von selbst; einzuric
 Dieselbe Sitzung und derselbe CSRF-Token wie webtrees (und api4webtrees), Route `/module/_family-health_/<Action>/{baum}`
 – die Tabelle steht in der [englischen README](README.md#json-for-apps).
 
+## Welche Version?
+
+| webtrees | Modul |
+| - | - |
+| 2.3 oder neuer | 1.x – [neuestes Release](https://github.com/Schoaf/webtrees-family-health/releases/latest) |
+| 2.2 | 0.2 – [Release v0.2.1](https://github.com/Schoaf/webtrees-family-health/releases/tag/v0.2.1) |
+
+**Vor dem Aktualisieren lesen.** Version 1.0 läuft nur mit webtrees 2.3. Zuerst webtrees aktualisieren, dann das
+Modul. Mit webtrees 2.2 bleibt Version 1.0 ausgeschaltet und sagt das den Administratoren; sonst ändert sich
+nichts. Noch auf webtrees 2.2? Dann bei 0.2 bleiben – webtrees bietet dir dann nur Updates für 0.2 an.
+Umgekehrt bleibt 0.2 mit webtrees 2.3 ausgeschaltet und bittet darum, das Modul zu aktualisieren.
+
 ## Installation
 
 Das ZIP aus dem [neuesten Release](https://github.com/Schoaf/webtrees-family-health/releases/latest) nach `modules_v4/`
-entpacken – es enthält den Ordner `family-health` – und das Modul einschalten. Braucht webtrees 2.2 und PHP 8.3.
+entpacken – es enthält den Ordner `family-health` – und das Modul einschalten. Braucht webtrees 2.2 und PHP 8.3 – für webtrees 2.3 siehe [Welche Version?](#welche-version).
 
 Ein neues Release: Version in `customModuleVersion()` und `latest-version.txt` setzen, *Unreleased* in `CHANGELOG.md`
 darauf umbenennen und den Tag `v<Version>` pushen. Der Workflow lässt die Tests laufen, baut das ZIP und

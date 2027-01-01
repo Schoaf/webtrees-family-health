@@ -106,10 +106,22 @@ Same session and CSRF token as webtrees (and api4webtrees), route `/module/_fami
 | `Participation` | POST | `{"xref", "isOptedOut": true\|false}` – yourself, a child under 18, or anyone for a manager; answers like `Illness` |
 | `IllnessDelete` | POST | delete one, editors only: `{"xref", "id"}`; answers like `Illness` |
 
+## Which version?
+
+| webtrees | Module |
+| - | - |
+| 2.3 or newer | 1.x – [latest release](https://github.com/Schoaf/webtrees-family-health/releases/latest) |
+| 2.2 | 0.2 – [release v0.2.1](https://github.com/Schoaf/webtrees-family-health/releases/tag/v0.2.1) |
+
+**Read this before you update.** Version 1.0 only runs on webtrees 2.3. Update webtrees first, then the module.
+On webtrees 2.2, version 1.0 stays switched off and tells administrators so; nothing else changes. Still on
+webtrees 2.2? Stay with 0.2 – webtrees then only offers you updates for 0.2. The other way round, 0.2 stays
+switched off on webtrees 2.3 and asks you to update the module.
+
 ## Installation
 
 Unpack the ZIP from the [latest release](https://github.com/Schoaf/webtrees-family-health/releases/latest) into
-`modules_v4/` – it holds the folder `family-health` – and enable the module. Requires webtrees 2.2 and PHP 8.3.
+`modules_v4/` – it holds the folder `family-health` – and enable the module. Requires webtrees 2.2 and PHP 8.3 – for webtrees 2.3, see [Which version?](#which-version).
 
 A new release: set the version in `customModuleVersion()` and `latest-version.txt`, rename *Unreleased* in
 `CHANGELOG.md` to it and push the tag `v<version>`. The workflow runs the tests, builds the ZIP and publishes the
